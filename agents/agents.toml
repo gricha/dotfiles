@@ -1,0 +1,8 @@
+version = 1
+agents = ["claude", "codex", "opencode"]
+
+# Add shared skills here as they become part of the portable workflow.
+#
+# [[skills]]
+# name = "example-skill"
+# source = "owner/repo"

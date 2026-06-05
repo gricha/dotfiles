@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 2 ]; then
+  printf 'usage: %s <source> <destination>\n' "$0" >&2
+  exit 2
+fi
+
+src=$1
+dest=$2
+
+if [ ! -e "$src" ]; then
+  printf 'missing source: %s\n' "$src" >&2
+  exit 1
+fi
+
+dest_dir=$(dirname "$dest")
+mkdir -p "$dest_dir"
+
+if [ -L "$dest" ]; then
+  current=$(readlink "$dest")
+  if [ "$current" = "$src" ]; then
+    printf 'ok %s\n' "$dest"
+  else
+    printf 'skip %s exists -> %s\n' "$dest" "$current"
+  fi
+elif [ -e "$dest" ]; then
+  printf 'skip %s exists\n' "$dest"
+else
+  ln -s "$src" "$dest"
+  printf 'link %s -> %s\n' "$dest" "$src"
+fi

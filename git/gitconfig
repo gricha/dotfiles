@@ -1,0 +1,43 @@
+[core]
+  editor = nvim
+  pager = cat | less
+
+[alias]
+  co = checkout
+  smartlog = log --branches --graph --pretty=format:'%C(dim white)(%h)%Creset %C(bold white)%s%Creset %C(bold magenta)%d%Creset%n %C(bold cyan)%an%Creset %C(blue)(%ae)%Creset %C(dim blue)%ci %Creset%n'
+  sl = !git smartlog
+  branchlog = for-each-ref --sort=-committerdate refs/heads/ --format='%(HEAD) %(color:yellow)%(refname:short)%(color:reset) - %(objectname:short) (%(color:green)%(committerdate:relative)%(color:reset))'
+  bl = !git branchlog
+  b = branch
+  st = status
+  s = status
+  rc = rebase --continue
+  amend = commit --amend --no-edit
+  amendall = commit --all --amend --no-edit
+  cp = cherry-pick
+  r = rebase
+  delete-squashed = !git-delete-squashed
+
+[rerere]
+  enabled = true
+
+[pull]
+  rebase = true
+
+[push]
+  autoSetupRemote = true
+
+[advice]
+  skippedCherryPicks = false
+
+[branch "main"]
+  pushRemote = NOPE
+
+[rebase]
+  updateRefs = true
+
+[init]
+  defaultBranch = main
+
+[include]
+  path = ~/.gitconfig.local

@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: git-delete-squashed [--force] [--fetch] [--base <ref>]
+
+Delete local branches whose changes are already present on the base branch.
+
+By default this is a dry run. Pass --force to delete matching branches.
+
+Options:
+  --base <ref>   Base branch/ref to compare against. Defaults to origin/HEAD,
+                 then main, then master.
+  --fetch        Fetch and prune the base remote before scanning.
+  -f, --force    Delete matching branches with git branch -D.
+  -h, --help     Show this help.
+
+Environment:
+  GIT_DELETE_SQUASHED_PROTECTED
+                 Space-separated branch names to never delete.
+                 Defaults to: main master trunk develop development release
+USAGE
+}
+
+force=0
+fetch=0
+base=""
+protected=${GIT_DELETE_SQUASHED_PROTECTED:-"main master trunk develop development release"}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --base)
+      [ "$#" -ge 2 ] || { printf 'missing value for --base\n' >&2; exit 2; }
+      base=$2
+      shift 2
+      ;;
+    --fetch)
+      fetch=1
+      shift
+      ;;
+    -f|--force)
+      force=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'unknown argument: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+  printf 'not inside a git worktree\n' >&2
+  exit 1
+}
+
+default_base() {
+  if git symbolic-ref -q --short refs/remotes/origin/HEAD >/dev/null 2>&1; then
+    git symbolic-ref -q --short refs/remotes/origin/HEAD
+  elif git show-ref --verify --quiet refs/heads/main; then
+    printf 'main\n'
+  elif git show-ref --verify --quiet refs/heads/master; then
+    printf 'master\n'
+  else
+    return 1
+  fi
+}
+
+if [ -z "$base" ]; then
+  base=$(default_base) || {
+    printf 'could not determine base branch; pass --base <ref>\n' >&2
+    exit 1
+  }
+fi
+
+if [ "$fetch" -eq 1 ]; then
+  case "$base" in
+    */*) git fetch "${base%%/*}" --prune ;;
+    *) git fetch --all --prune ;;
+  esac
+fi
+
+git rev-parse --verify "$base^{commit}" >/dev/null 2>&1 || {
+  printf 'base ref not found: %s\n' "$base" >&2
+  exit 1
+}
+
+current=$(git branch --show-current 2>/dev/null || true)
+
+is_protected() {
+  case " $protected " in
+    *" $1 "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+patch_id_for_diff() {
+  git diff --binary "$1" "$2" | git patch-id --stable | cut -d ' ' -f 1
+}
+
+patch_id_for_commit() {
+  git show --format= --binary "$1" | git patch-id --stable | cut -d ' ' -f 1
+}
+
+branch_is_squashed() {
+  local branch=$1
+  local merge_base branch_patch commit commit_patch
+
+  merge_base=$(git merge-base "$base" "$branch") || return 1
+  branch_patch=$(patch_id_for_diff "$merge_base" "$branch")
+  [ -n "$branch_patch" ] || return 1
+
+  for commit in $(git rev-list "$merge_base..$base"); do
+    commit_patch=$(patch_id_for_commit "$commit")
+    [ "$branch_patch" = "$commit_patch" ] && return 0
+  done
+
+  return 1
+}
+
+found=0
+
+branches=$(git for-each-ref --format='%(refname:short)' refs/heads)
+while IFS= read -r branch; do
+  [ -n "$branch" ] || continue
+  [ "$branch" != "$current" ] || continue
+  is_protected "$branch" && continue
+
+  reason=""
+  if git merge-base --is-ancestor "$branch" "$base"; then
+    reason="merged"
+  elif branch_is_squashed "$branch"; then
+    reason="squashed"
+  else
+    continue
+  fi
+
+  found=$((found + 1))
+  if [ "$force" -eq 1 ]; then
+    git branch -D -- "$branch"
+  else
+    printf '%s (%s)\n' "$branch" "$reason"
+  fi
+done <<EOF
+$branches
+EOF
+
+if [ "$found" -eq 0 ]; then
+  printf 'No deletable branches found for base %s.\n' "$base"
+elif [ "$force" -eq 0 ]; then
+  printf 'Dry run only. Rerun with --force to delete these branches.\n'
+fi
