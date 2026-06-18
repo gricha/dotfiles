@@ -3,9 +3,9 @@ SHELL := /bin/sh
 ROOT := $(CURDIR)
 LINK := $(ROOT)/scripts/link
 
-.PHONY: install-core install-bin install-git install-zsh install-oh-my-zsh install-nvim install-agents check
+.PHONY: install-core install-bin install-git install-zsh install-oh-my-zsh install-nvim install-agents install-openspec check
 
-install-core: install-bin install-git install-zsh install-nvim install-agents
+install-core: install-bin install-git install-zsh install-nvim install-agents install-openspec
 
 install-bin:
 	@mkdir -p "$(HOME)/.local/bin"
@@ -50,6 +50,13 @@ install-agents:
 		bunx @sentry/dotagents --user install; \
 	else \
 		printf 'skip dotagents install: pnpm, npx, or bunx is required\n'; \
+	fi
+
+install-openspec:
+	@if command -v npm >/dev/null 2>&1; then \
+		npm install -g @fission-ai/openspec@latest; \
+	else \
+		printf 'skip OpenSpec install: npm is required\n'; \
 	fi
 
 check:

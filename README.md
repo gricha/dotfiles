@@ -19,6 +19,7 @@ make install-git
 make install-zsh
 make install-nvim
 make install-agents
+make install-openspec
 ```
 
 ## Idempotence
