@@ -14,9 +14,10 @@ Clean up; don't build. The goal is less: less code, fewer moving parts, fewer st
    - **Simplifications:** a layer with one caller, a config nobody sets, three ways to do one thing, code a library or the platform already does.
    - **Doc drift:** README, AGENTS.md/CLAUDE.md, help text and skills that disagree with the code.
    - **Cheap CI wins:** missing caches, serial jobs that could run in parallel, steps that check nothing, flaky tests, slow tests that can be fast, a missing check that keeps biting.
+   - **Test clutter:** unit tests that pin implementation details, mock everything, duplicate each other or never fail. Delete them, or replace a pile of them with one QA-style check of the real thing (smoke run, end-to-end flow, screenshot pass).
    - **Real bugs** you trip over.
 2. **Pick ~10.** Rank by payoff ÷ risk; list the rest.
-3. **Fix each in its own PR.** One change per PR, with proof: tests green, plus a failing-then-passing test for bugs or before/after output or timings. Big repo: parallel agents in separate worktrees, never two on the same files.
+3. **Fix each in its own PR.** One change per PR, with proof the way QA would check it: run the real thing (the app, the CLI, the CI job) before and after and show it. Checks green, but a passing unit test alone isn't proof. Big repo: parallel agents in separate worktrees, never two on the same files.
 4. **Skip** rewrites, features and anything needing a design call; list those for the owner.
 5. **Ship** the way the repo ships. Don't merge what a human is meant to merge.
 
