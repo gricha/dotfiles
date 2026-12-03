@@ -15,7 +15,7 @@ The goal is less: less code, fewer moving parts, fewer stale words. A pass that 
    - comments and docs that lie, narrate or repeat the code
    - tests that pin implementation, mock everything, duplicate others or never fail
    - CI: no cache, serial jobs, steps that check nothing, flaky or slow tests
-2. **Pick at most 10**, biggest removal for least risk first.
+2. **Pick at most 10**, biggest removal for least risk first. If only removals that need the owner's call are left, stop and report them; a short pass is fine.
 3. **One PR each.** Prove it by running the real thing (app, CLI, CI job) before and after. Add a test only for a real bug.
 4. **Finish clean:** checks green on the main branch, shipped the way the repo ships.
 
